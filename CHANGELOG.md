@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.1
+
+The time, easy to see.
+
+- Pressing OK while watching now also shows the current time, at the top right.
+- In the channel list and the quick guide the time has moved from the bottom to the top right.
+- The time sits on a dark card there and on Program Info, so channel logos and bright pictures no longer hide it.
+- While a pinned channel is at the top right, the time moves beside it.
+
 ## 2.6.0
 
 What is on now, on your TV's home screen.
