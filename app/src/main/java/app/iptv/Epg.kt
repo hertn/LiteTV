@@ -258,7 +258,7 @@ fun MainActivity.preloadOthers(refresh: Boolean) {
             try { loadPlaylist(o, refresh); ensureEpg(epgUrls(o), false) } catch (e: Exception) {}
         }
         // favorites span all playlists: refresh them once everything is loaded
-        runOnUiThread { epgChanged(); if (grp == 0 && !searching) selectGroup(0, true) }
+        runOnUiThread { epgChanged(); if (grp == 0 && !searching) selectGroup(0, true); shelfReady = true; saveShelf() }
     } finally { preloading = false }
 }
 

@@ -46,7 +46,7 @@ import org.json.JSONObject
 // settings panel (Settings screen): rows, headings, descriptions and what each row does; the drawing is in Ui.drawSettings
 // settings panel rows: name to current value
 // rows: 0 Themes, 1 Font size, 2 Seasonal decorations, 3 Blur behind menus, 4 Transparency | 5 Buffer size, 6 Sleep timer | 7 Playlist refresh,
-//       8 Guide refresh, 9 Guide length, 10 Update EPG now | 11 Favorites sort, 12 Within groups, 13 Reorder groups | 14 Remote buttons | 15 App update, 16 Error log, 17 About
+//       8 Guide refresh, 9 Guide length, 10 Update EPG now | 11 Favorites sort, 12 Within groups, 13 Reorder groups | 14 Remote buttons | 15 App update, 16 Error log, 17 About, 18 Top shelf
 fun MainActivity.settingsItems() = listOf(
     "Themes" to themeNames()[themeIdx.coerceIn(0, THEMES.lastIndex)],
     "Font Size" to FONT_NAMES[fontIdx],
@@ -65,10 +65,11 @@ fun MainActivity.settingsItems() = listOf(
     "Remote Buttons" to "",
     "App Update" to when (updState) { 1 -> "Checking..."; 2 -> "Up to date"; 3 -> "$updTag available"; 4 -> "Downloading $updPct%"; 5 -> "Ready to install"; 6 -> "Failed"; else -> "" },
     "Error Log" to (if (errLog.isEmpty()) "Empty" else "${errLog.size} entries"),
-    "About" to "")
+    "About" to "",
+    "Top Shelf" to shelfPickName())
 
 // icon in the little square at the start of each row
-val SETTING_ICONS = listOf("palette", "text", "leaf", "blur", "layers", "gauge", "moon", "refresh", "refresh", "cal", "down", "star", "star", "sliders", "remote", "down", "bug", "info")
+val SETTING_ICONS = listOf("palette", "text", "leaf", "blur", "layers", "gauge", "moon", "refresh", "refresh", "cal", "down", "star", "star", "sliders", "remote", "down", "bug", "info", "layers")
 
 // Settings opens on these categories (Apple TV style, nothing to scroll); OK opens one, BACK comes back.
 // rows = indices into settingsItems. Remote Buttons has one row: it opens its own page straight away.
@@ -77,7 +78,7 @@ val SET_CATS = listOf(
     SetCat("Remote Buttons", "remote", listOf(14), "Choose what each button on the remote does while watching"),
     SetCat("Appearance", "palette", listOf(0, 1, 2, 3, 4), "Theme, text size, decorations, blur and transparency"),
     SetCat("Playback", "gauge", listOf(5, 6), "Buffering and the sleep timer"),
-    SetCat("Playlists & TV Guide", "cal", listOf(7, 8, 9, 10), "When playlists and the TV guide update, and how many days of programmes to keep"),
+    SetCat("Playlists & TV Guide", "cal", listOf(7, 8, 9, 10, 18), "When playlists and the TV guide update, how many days of programmes to keep, and the home screen's top shelf"),
     SetCat("Favorites", "star", listOf(11, 12, 13), "How favorites are sorted and grouped"),
     SetCat("App", "info", listOf(15, 16, 17), "Updates, the error log and About LiteTV"))
 // the value shown on a category's row: its most useful setting
@@ -111,6 +112,7 @@ fun MainActivity.settingDesc(i: Int): String = when (i) {
     14 -> "Choose what the remote's buttons do while watching"
     16 -> "Recent problems since the app started"
     17 -> "Version, who made LiteTV, the source code and how to support it"
+    18 -> if (android.os.Build.VERSION.SDK_INT < 26) "This TV is too old for it (needs Android 8)" else "What is on now, shown by home screens with a top shelf, such as Skinny Launcher. Pick Favorites, a playlist or Off"
     else -> when (updState) {
         1 -> "Contacting GitHub..."
         2 -> "You have the latest version. OK checks again"
@@ -123,7 +125,7 @@ fun MainActivity.settingDesc(i: Int): String = when (i) {
 }
 
 // "Within groups" and "Reorder groups" only apply to the Custom groups sort; blur needs Android 7
-fun MainActivity.settingEnabled(i: Int): Boolean = when (i) { 12, 13 -> favSort == 0; 3 -> seeThru && android.os.Build.VERSION.SDK_INT >= 24; else -> true }
+fun MainActivity.settingEnabled(i: Int): Boolean = when (i) { 12, 13 -> favSort == 0; 3 -> seeThru && android.os.Build.VERSION.SDK_INT >= 24; 18 -> android.os.Build.VERSION.SDK_INT >= 26; else -> true }
 
 // d = -1 (LEFT) or +1 (RIGHT / OK)
 fun MainActivity.settingAct(i: Int, d: Int) {
@@ -153,5 +155,6 @@ fun MainActivity.settingAct(i: Int, d: Int) {
         15 -> if (d > 0) when (updState) { 3 -> downloadUpdate(); 5 -> installUpdate(); 1, 4 -> {}; else -> checkUpdate() }
         16 -> if (d > 0) ui.openLog()
         17 -> if (d > 0) ui.openAbout()
+        18 -> if (d > 0) pickShelf()
     }
 }

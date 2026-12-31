@@ -978,7 +978,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
     fun settingRows(): List<SRow> {
         if (setCat < 0) return SET_CATS.mapIndexed { k, s -> SRow(s.icon, s.name, a.catValue(k), s.desc, true, true) }
         val items = a.settingsItems()
-        return SET_CATS[setCat].rows.map { i -> SRow(SETTING_ICONS.getOrElse(i) { "info" }, items[i].first, items[i].second, a.settingDesc(i), a.settingEnabled(i), i == 0 || i == 13 || i == 14 || i == 16 || i == 17) }
+        return SET_CATS[setCat].rows.map { i -> SRow(SETTING_ICONS.getOrElse(i) { "info" }, items[i].first, items[i].second, a.settingDesc(i), a.settingEnabled(i), i == 0 || i == 13 || i == 14 || i == 16 || i == 17 || i == 18) }
     }
     fun drawSettings(c: Canvas, w: Float, h: Float) {
         val pw = 680 * U; val t0 = PT + 136 * U; val foot = h - M - 20 * U; val ih = 80 * U; val bx = 20 * U; val bw = pw - 40 * U

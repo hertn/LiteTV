@@ -256,7 +256,8 @@ class MainActivity : Activity() {
         setContentView(root); refreshTheme()
         player = makePlayer(); pv.player = player
         sources = readSrcs(); epgs = readEpgs()
-        if (sources.isEmpty()) settings() else activate(prefs.getInt("act", 0), false, true)
+        if (b != null) intent = android.content.Intent(this, javaClass)   // made again by the TV: what was asked for then is over, go on with the last channel
+        if (sources.isEmpty()) settings() else activate(sources.indexOfFirst { it.id == intent.getStringExtra("src") }.takeIf { it >= 0 } ?: prefs.getInt("act", 0), false, true)
     }
 
     // min = max: keep downloading all the time. With min 4 s the player sat idle for ~20 s until only 4 s were left, then raced
@@ -434,13 +435,27 @@ class MainActivity : Activity() {
     // a channel picked from another playlist's search result / favorites: switch to that playlist first
     fun switchTo(c: Ch) { val i = sources.indexOfFirst { it.id == c.src }; if (i >= 0 && i != act) activate(i, false, false, grp == 0) }
 
+    // opened from outside (adb, a home automation): extra "channel" = a channel's guide id, or "url" + "title" = one video
+    fun askedCh(i: android.content.Intent?): Ch? {
+        i?.getStringExtra("url")?.takeIf { it.startsWith("http") }?.let { return Ch("", i.getStringExtra("title") ?: "Video", "", it, "", 0) }
+        i?.getStringExtra("shelf")?.let { h -> return channels.firstOrNull { hx(it.url) == h } ?: chCache.values.asSequence().flatten().firstOrNull { hx(it.url) == h } }   // a card of the home screen, Shelf.kt
+        val id = i?.getStringExtra("channel") ?: return null
+        return channels.firstOrNull { it.id == id } ?: chCache.values.asSequence().flatten().firstOrNull { it.id == id }
+    }
+    override fun onNewIntent(i: android.content.Intent) { super.onNewIntent(i); askedCh(i)?.let { if (ui.mode != 0) ui.close(); play(it); switchTo(it) } }
+    // "dumpsys activity app.iptv/.MainActivity" tells what is on
+    override fun dump(prefix: String, fd: java.io.FileDescriptor?, w: java.io.PrintWriter, args: Array<out String>?) {
+        w.println("${prefix}LiteTV on=${cur?.let { it.id.ifEmpty { it.url } }} state=${player.playbackState} playing=${player.isPlaying} catchup=${catchupProg != null} pos=${player.currentPosition / 1000}")
+        super.dump(prefix, fd, w, args)
+    }
+
     fun setChannels(c: List<Ch>, boot: Boolean, keepFav: Boolean = false) {
         channels = c
         groups = listOf("★ Favorites", "All") + c.map { it.group }.distinct()
         val saved = if (boot) groups.indexOf(prefs.getString("grp", "All")) else -1   // remembered category (by name: every playlist has its own)
         val pg = pendingGrp?.let { groups.indexOf(it) }?.takeIf { it > 1 }; pendingGrp = null   // a search result's own category
         selectGroup(pg ?: if (saved >= 0) saved else if (keepFav && grp == 0) 0 else 1)   // switching playlist because a favorite was played: stay in Favorites
-        val last = if (boot) c.firstOrNull { it.url == prefs.getString("last", null) } else null
+        val last = if (boot) askedCh(intent) ?: c.firstOrNull { it.url == prefs.getString("last", null) } else null
         if (last != null) play(last)
         else if (ui.side) { ui.catSel = ui.catActive(); ui.plSel = ui.plActive(); ui.invalidate() }   // playlist picked in the side panels: keep them open
         else if (boot || ui.mode != 0) ui.open(if (ui.mode == 2) 2 else 1)
@@ -682,7 +697,7 @@ class MainActivity : Activity() {
 
     var panelBox: View? = null   // the open popup, so the blur can redraw it
     // pop-ups are cards on the left like the main menu: title, content, then rows like the menu's (the last one Cancel or Close)
-    fun showPanel(title: String, views: List<View>, buttons: List<DBtn>, keyboard: Boolean = false, width: Float = 520f): android.app.Dialog {
+    fun showPanel(title: String, views: List<View>, buttons: List<DBtn>, keyboard: Boolean = false, width: Float = 520f, left: Float = 36f): android.app.Dialog {
         val dlg = android.app.Dialog(this); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val ink = ui.ONF; val foc = ui.FOC; val med = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false }
@@ -728,13 +743,16 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(-1, -2).apply { leftMargin = ipx(36f); rightMargin = ipx(40f) })
             views.forEachIndexed { i, v -> addView(v, lp(if (i == 0) 28f else 22f)) }
             addView(View(this@MainActivity).apply { setBackgroundColor(0x14FFFFFF) }, LinearLayout.LayoutParams(-1, maxOf(1, ipx(1f))).apply { topMargin = ipx(26f); leftMargin = ipx(40f); rightMargin = ipx(40f) })
-            addView(rows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ipx(14f); leftMargin = ipx(20f); rightMargin = ipx(20f) })
+            // more rows than fit on the screen (somebody with many playlists): they scroll
+            val list = if (buttons.size > 8) ScrollView(this@MainActivity).apply { isVerticalScrollBarEnabled = false; addView(rows) } else rows
+            addView(list, LinearLayout.LayoutParams(-1, if (list === rows) -2 else ipx(720f)).apply { topMargin = ipx(14f); leftMargin = ipx(20f); rightMargin = ipx(20f) })
         }
         dlg.setContentView(box)
         dlg.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             setLayout(ipx(width), -2)
-            attributes = attributes.apply { gravity = Gravity.START or Gravity.TOP; x = ipx(36f); y = ipx(100f) }   // the left edge and top (Ui.PT), like every other card
+            attributes = attributes.apply { gravity = Gravity.START or Gravity.TOP; x = ipx(left); y = ipx(100f) }   // the left edge and top (Ui.PT), like every other card
+            if (left > 36f) clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)   // beside an open panel, which stays readable
             if (keyboard) setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
         panelBox = box; dlg.show(); ui.blur.start()
@@ -1180,7 +1198,8 @@ class MainActivity : Activity() {
         super.onActivityResult(req, res, data)
         if (req == REQ_SPEECH && res == RESULT_OK) data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { ui.searchSpoken(it) }
     }
-    override fun onStop() { super.onStop(); if (catchupProg == null) player.stop() else player.pause(); pip.stop();   // live: let go of the hardware decoders while in the background; catch-up keeps its position
+    var shelfReady = false   // every playlist has been read
+    override fun onStop() { super.onStop(); if (shelfReady) saveShelf(); if (catchupProg == null) player.stop() else player.pause(); pip.stop();   // live: let go of the hardware decoders while in the background; catch-up keeps its position
         stopServer(); pv.removeCallbacks(epgTick); pv.removeCallbacks(updTick); pv.removeCallbacks(remRun) }
     override fun onStart() {
         super.onStart(); pip.start(); if (cur != null) { if (player.playbackState == Player.STATE_IDLE) { player.prepare(); player.playWhenReady = true } else player.play() }

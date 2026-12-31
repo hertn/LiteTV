@@ -83,7 +83,7 @@ fun MainActivity.epgUrls(s: Src): List<String> {
     return if (m.isNotEmpty()) m else prefs.getString("auto_" + hx(s.m3u), "")!!.split(" ").filter { it.startsWith("http") }
 }
 
-fun MainActivity.hx(u: String) = Integer.toHexString(u.hashCode())
+fun hx(u: String) = Integer.toHexString(u.hashCode())
 
 // Reload button: forgets the channel logos and the in-memory guide caches; playlists and guides are re-downloaded by activate(refresh = true),
 // which keeps the old file (and the guide already imported) for any source whose download fails

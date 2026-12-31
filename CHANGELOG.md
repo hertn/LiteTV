@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.6.0
+
+What is on now, on your TV's home screen.
+
+- Home screens with a top shelf, such as Skinny Launcher, can now show what is on your channels right now: a picture of the show, a LIVE badge, the channel and the time. Press OK on one to watch it.
+- It shows your Favorites. Pick a playlist instead, or turn it off, in Settings > Playlists & TV Guide > Top Shelf. It keeps itself up to date while LiteTV is closed.
+- Shows appear with their own logo when there is one, otherwise with their name in big letters. Pictures that already have the title in them are swapped for clean ones where possible.
+- To find logos and clean pictures, LiteTV looks up the names of the shows on the shelf in Stremio's public catalog. Only the names are sent, and nothing is looked up when Top Shelf is off.
+- Needs Android 8 or later, and a TV guide with pictures looks best.
+- Other apps and home automation can open LiteTV on a chosen channel.
+
 ## 2.5.1
 
 Search fixes: try channels before you switch, and no more getting stuck in search results.

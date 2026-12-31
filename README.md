@@ -31,6 +31,7 @@ A lightweight live TV (IPTV) app for Android TV, also [on the Mac](https://githu
 - Pin a channel: it keeps playing muted in a corner while you watch another (handy for waiting out an ad break), and one button swaps the two
 - Audio track, subtitles, aspect ratio (Fit, Zoom, Wider, Taller, for shows with black bars) and audio delay per channel (to fix out-of-sync sound)
 - Remote Buttons: see what every button does, add your own buttons, and hold OK for the menu on remotes without a Menu button
+- Top Shelf: home screens such as [Skinny Launcher](https://github.com/hertn/skinny-launcher) can show what is on your favorites (or a playlist you pick) right now, with pictures and show logos. Press OK on a show to watch it
 - Channel logos and clear stream error messages (for example "Server returned HTTP 404 (stream not found)")
 - Themes: eight accent colours plus seasonal themes: Christmas (red highlight, garland, falling snow), New Year (sparkling gold, confetti) and Halloween (green highlight, bats flying out of the menu)
 - Settings in six clear categories, with a round Back button on every page and pop-up
@@ -125,7 +126,7 @@ You can add your own buttons to any of these in **Remote Buttons**, in Settings.
 
 Search, Playlists, TV Guide, Reminders, Hidden Channels and **Settings**.
 
-**Settings** holds Themes, Font Size, Seasonal Decorations, Blur Behind Menus, Transparency, Buffering (Fast Start or Steady), Sleep Timer, Playlist Refresh, Guide Refresh, Guide Length, Update EPG Now, favorites sorting, Remote Buttons, App Update, the Error Log and About.
+**Settings** holds Themes, Font Size, Seasonal Decorations, Blur Behind Menus, Transparency, Buffering (Fast Start or Steady), Sleep Timer, Playlist Refresh, Guide Refresh, Guide Length, Update EPG Now, Top Shelf, favorites sorting, Remote Buttons, App Update, the Error Log and About.
 
 ## Backup
 
@@ -143,6 +144,8 @@ The code is Kotlin. `MainActivity.kt` runs the player, `Ui.kt` draws every scree
 
 - Guide data is kept in a local database on the TV and is refreshed from the guide links you provide. Only channels that exist in your playlists are stored.
 - How many days of guide you get depends on the guide file you use.
+- Top Shelf looks up the names of the shows it displays in Stremio's public catalog, to find their logos and pictures. Only the names are sent. You can turn it off in Settings.
+- The big show names on the top shelf use the [Anton](https://github.com/googlefonts/AntonFont) font, under the [SIL Open Font License](licenses/Anton-OFL.txt).
 - LiteTV is not affiliated with any playlist or guide provider.
 
 ## Support
