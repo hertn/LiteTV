@@ -424,7 +424,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         if (moreL) { fadeP.shader = LinearGradient(x, 0f, x + fw, 0f, 0xB3000000.toInt(), 0, Shader.TileMode.CLAMP); c.drawRect(x, fy0, x + fw, fy1, fadeP) }
         c.restore()
     }
-    // status pills at the bottom: time · date · playlist on the left, category · count on the right
+    // status pills at the bottom: date · playlist on the left, category · count on the right
     fun status(c: Canvas, x: Float, left: List<String>, right: List<String>?) {
         val ph = 58 * U; val py = height - M - ph; val sep = "   ·   "
         fun pill(px: Float, parts: List<String>, firstBold: Boolean): Float {
@@ -648,7 +648,8 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             optButtons(c, cx, hy, cwid, opts, oi)
         }
         val now = System.currentTimeMillis()
-        if (sideLvl == 0) status(c, lw, listOf(a.hm.format(now), a.dm.format(now), srcName(a.shown.getOrNull(sel))), listOf(a.groups.getOrElse(a.grp) { "" }, "${a.shown.size} channels"))
+        if (sideLvl == 0) clock(c, w)
+        if (sideLvl == 0) status(c, lw, listOf(a.dm.format(now), srcName(a.shown.getOrNull(sel))), listOf(a.groups.getOrElse(a.grp) { "" }, "${a.shown.size} channels"))
         a.season().let { if (it != 0 && a.shown.isNotEmpty()) deco(c, it, -rh * 0.14f, hy + 6 * U - rh * 0.26f, rh * 0.52f) }
     }
 
@@ -767,7 +768,8 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             if (ds.isNotEmpty()) para(c, ds, cx + 36 * U, cy + 186 * U, cw2 - 72 * U, (if (btns) rowY - 12 * U else cb - 14 * U) - (cy + 186 * U), 25f, 0xCCFFFFFF.toInt(), 1.25f)
             if (btns) { fill(c, cx + 24 * U, rowY - 2 * U, cw2 - 48 * U, U, HAIR); optButtons(c, cx, rowY, cw2, gOpts, oi) }
         }
-        if (sideLvl == 0) status(c, bx, listOf(a.hm.format(now), a.dm.format(now), srcName(ch)), null)
+        if (sideLvl == 0) clock(c, w)
+        if (sideLvl == 0) status(c, bx, listOf(a.dm.format(now), srcName(ch)), null)
         a.season().let { if (it != 0 && ch != null) deco(c, it, dw - rh * 0.14f, S * rh + 6 * U - rh * 0.26f, rh * 0.52f) }   // always on the logo box's corner, as in the channel list
     }
 
@@ -793,6 +795,12 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             val t = "${minLeft(pr)} min left  ·  ends ${a.hm.format(pr.stop)}"; txt(c, t, bx, ly, 420 * U, 23f, SEC); bx += tw(t, 23f) + 24 * U
             if (tr - bx > 80 * U) progress(c, bx, ly - 3 * U, tr - bx, pr, 6f)
         } else txt(c, "No TV guide for this channel", tx, y + 136 * U, tr - tx, 23f, SEC)
+    }
+    // the time on a card, top right, so a channel's own logo there can't hide it; beside the pinned picture while that sits there
+    fun clock(c: Canvas, w: Float, pinShows: Boolean = true) {
+        val t = a.hm.format(System.currentTimeMillis()); val cw = tw(t, 42f, 600) + 52 * U
+        val x = if (pinShows && a.pip.ch != null && !a.pip.parked && a.pip.corner == 0) a.pip.cornerBox(0).left - matOx - GAP - cw else w - M - cw
+        matRect(c, x, M, cw, 76 * U, FR); txt(c, t, x + 26 * U, M + 38 * U, cw, 42f, WHITE, 600)
     }
     fun drawSub(c: Canvas, w: Float, h: Float) {
         val ch = a.cur ?: a.shown.getOrNull(sel) ?: return
@@ -825,6 +833,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
             progress(c, bx0, ly - 4 * U, bx1 - bx0, pr, 8f); txt(c, e, bx1 + 22 * U, ly, ew + 4 * U, 24f, SEC, 600); live(c, w - 90 * U - lw, ly, 18f)
         }
         val pinned = a.pip.ch
+        if (tiles && pi) clock(c, w)
         if (tiles && pi) {   // from the player only: Program Info (subI -3), TV Guide (-2) and Pin (-1) come first
             for ((k, t) in listOf(Triple("info", "Program", "Info"), Triple("grid", "TV", "Guide"), Triple("pin", if (pinned == null) "Pin" else "Pinned", pinned?.name ?: "Channel")).withIndex()) {
                 val sel = subI == k - 3 && !subOpen; val x = px0 + k * pitch; if (T.fx) a.snow.card(x + matOx, ty0, tw0, th0, FR)
@@ -1471,7 +1480,7 @@ class Ui(ctx: Context, val a: MainActivity) : View(ctx) {
         infoScrim.shader = LinearGradient(0f, 0f, w, 0f, intArrayOf(0xF2000000.toInt() or k, 0xD1000000.toInt() or k, 0x40000000 or k, 0x26000000 or k), floatArrayOf(0f, 0.42f, 0.78f, 1f), Shader.TileMode.CLAMP)
         infoScrim2.shader = LinearGradient(0f, h, 0f, h * 0.55f, intArrayOf(0xF7000000.toInt() or k, k), null, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, infoScrim); c.drawRect(0f, h * 0.55f, w, h, infoScrim2)
-        txt(c, a.hm.format(now), w - 90 * U, 80 * U, 200 * U, 38f, WHITE, 600, Paint.Align.RIGHT)
+        clock(c, w, false)   // this page covers the pinned picture
         a.logoOf(ch)?.let { b -> val s = minOf(300 * U / b.width, 110 * U / b.height); p.shader = null; c.drawBitmap(b, null, RectF(x, 100 * U + (110 * U - b.height * s) / 2, x + b.width * s, 100 * U + (110 * U + b.height * s) / 2), p) }
         txt(c, pr?.title ?: ch.name, x, 284 * U, w - 2 * x, 84f, WHITE, 700)
         var mx = x; val my = 372 * U
